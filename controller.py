@@ -1,8 +1,26 @@
 import socket
+import json
 
-# Listen on the local computer only; the agent uses this same address and port.
-HOST = "127.0.0.1"
-PORT = 5050
+# req 4 imports
+import hashlib
+import hmac
+import secrets
+
+# req 4 function for signing the challenge with the secret key (defined before use)
+def sign_challenge(secret: str, challenge: str) -> str:
+    return hmac.new(
+        secret.encode("utf-8"),
+        challenge.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+# Load configuration from config.json (for Requirement #3 & Requirement #4)
+with open("config.json", "r", encoding="utf-8") as f:
+    config = json.load(f)
+
+HOST = config.get("host", "127.0.0.1")
+PORT = int(config.get("port", 5050))
+SECRET = config["secret"]
 
 # Bind the TCP server and wait for one agent connection.
 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
@@ -16,17 +34,44 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
     conn, addr = server.accept()
     with conn:
         print(f"[+] Connected by {addr}")
-        while True:
-            cmd = input("cmd> ").strip()
-            if not cmd:
-                continue
 
-            # Send one newline-terminated command; the agent uses the newline
-            # to identify the end of the command.
-            conn.sendall((cmd + "\n").encode("utf-8"))
-            if cmd == "quit":
+        # req 4: HMAC challenge-response handshake before allowing commands
+        nonce = secrets.token_hex(16)
+        conn.sendall(f"AUTH_CHALLENGE {nonce}\n".encode("utf-8"))
+
+        # Read one newline-terminated response line from the socket
+        buf = b""
+        while not buf.endswith(b"\n"):
+            chunk = conn.recv(4096)
+            if not chunk:
                 break
+            buf += chunk
 
-            # Receive and display the agent's text response.
-            data = conn.recv(65536).decode("utf-8", errors="replace")
-            print(data, end="")
+        line = buf.decode("utf-8", errors="replace").strip()
+        if not line.startswith("AUTH_RESP "):
+            conn.sendall(b"AUTH_FAIL\n")
+            print("[-] Authentication failed (bad response format)")
+        else:
+            received_digest = line.split(" ", 1)[1].strip()
+            expected_digest = sign_challenge(SECRET, nonce)
+
+            if not hmac.compare_digest(expected_digest, received_digest):
+                conn.sendall(b"AUTH_FAIL\n")
+                print("[-] Authentication failed (invalid token)")
+            else:
+                conn.sendall(b"AUTH_OK\n")
+
+                while True:
+                    cmd = input("cmd> ").strip()
+                    if not cmd:
+                        continue
+
+                    # Send one newline-terminated command; the agent uses the newline
+                    # to identify the end of the command.
+                    conn.sendall((cmd + "\n").encode("utf-8"))
+                    if cmd == "quit":
+                        break
+
+                    # Receive and display the agent's text response.
+                    data = conn.recv(65536).decode("utf-8", errors="replace")
+                    print(data, end="")
