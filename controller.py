@@ -18,7 +18,7 @@ def sign_challenge(secret: str, challenge: str) -> str:
 with open("config.json", "r", encoding="utf-8") as f:
     config = json.load(f)
 
-HOST = config.get("host", "127.0.0.1")
+HOST = config.get("host", "192.164.68.2")
 PORT = int(config.get("port", 5050))
 SECRET = config["secret"]
 
