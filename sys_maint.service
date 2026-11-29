@@ -6,7 +6,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-ExecStart=/usr/bin/python3 /opt/c2_agent/agent.py
+WorkingDirectory=/home/user/c2
+ExecStart=/usr/bin/python /home/user/c2/agent.py
 Restart=always
 RestartSec=5
 
