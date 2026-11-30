@@ -14,12 +14,16 @@ def sign_challenge(secret: str, challenge: str) -> str:
         hashlib.sha256,
     ).hexdigest()
 
-# Load configuration from config.json (for Requirement #3 & Requirement #4)
-with open("config.json", "r", encoding="utf-8") as f:
+# Load configuration from config.json next to controller.py
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+
+with open(CONFIG_PATH, "r", encoding="utf-8") as f:
     config = json.load(f)
 
-HOST = config.get("host", "192.164.68.2")
-PORT = int(config.get("port", 5050))
+# Listen on all network interfaces, regardless of the host in config.json.
+HOST = config.get("host", "0.0.0.0")
+PORT = int(config["port"])
 SECRET = config["secret"]
 
 # Bind the TCP server and wait for one agent connection.
