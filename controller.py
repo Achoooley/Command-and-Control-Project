@@ -1,5 +1,6 @@
 import socket
 import json
+import os
 
 # req 4 imports
 import hashlib
