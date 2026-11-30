@@ -5,7 +5,7 @@
 import os
 import subprocess
 
-SERVICE = "c2-agent.service" #change to sys_maint.service when done
+SERVICE = "c2-agent.service" 
 alerts = []
 
 def inspect(command):
@@ -19,7 +19,7 @@ def inspect(command):
 
 print("Week4 Defensive Scanner")
 
-# Check 1: Installed systemd services
+# Checking installed systemd services
 print("\nChecking installed services...")
 units = inspect([
     "systemctl", "list-unit-files",
@@ -31,7 +31,7 @@ if units is not None:
         if line.split() and line.split()[0] == SERVICE:
             alerts.append("Known service detected: " + line.strip())
 
-# Check 2: Loaded services
+# Checking all loaded services
 print("\nChecking loaded services...")
 loaded = inspect([
     "systemctl", "list-units", "--all",
@@ -43,7 +43,7 @@ if loaded is not None:
         if SERVICE in line:
             alerts.append("Loaded service detected: " + line.strip())
 
-# Check 3: Known service files
+# Checking known service files
 print("\nChecking service files...")
 
 directories = [
@@ -56,7 +56,7 @@ for directory in directories:
     path = os.path.join(directory, SERVICE)
     if os.path.lexists(path):
         alerts.append("Known service file found: " + path)
-        
+
 if alerts:
     for alert in alerts:
         print("ALERT: " + alert)
